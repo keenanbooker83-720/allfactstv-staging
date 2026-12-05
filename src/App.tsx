@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import './App.css';
+import News from './News';
 
 type Free = { id: string; title: string; poster?: string; category?: string; video?: string; url?: string };
 type Catalog = { id: string; title: string; scholar?: string; poster?: string; profile?: string; buy?: boolean };
@@ -47,6 +48,7 @@ function FilmModal({film,onClose}:{film:Film,onClose:()=>void}) {
   </div></div>;
 }
 export default function App(){
+  const isNews=/^\/news(?:\/|$)/.test(window.location.pathname);
   const [free,setFree]=useState<Film[]>([]);
   const [catalog,setCatalog]=useState<Film[]>([]);
   const [loaded,setLoaded]=useState(false);
@@ -56,6 +58,7 @@ export default function App(){
   const [selected,setSelected]=useState<Film|null>(null);
   const [menu,setMenu]=useState(false);
   useEffect(()=>{
+    if(isNews)return;
     const ctrl=new AbortController();
     Promise.all([fetch('/api/free',{signal:ctrl.signal}),fetch('/api/catalog',{signal:ctrl.signal})]).then(async ([fr,cr])=>{
       if(!fr.ok||!cr.ok)throw Error('Catalog fetch failed');
@@ -65,8 +68,8 @@ export default function App(){
       setFree(list);setCatalog(all);setLoaded(true);if(!list.length&&!all.length)setError('Catalog is temporarily unavailable.');
     }).catch(e=>{if(e.name!=='AbortError'){setError('Unable to load the live catalog. Please refresh.');setLoaded(true)}});
     return ()=>ctrl.abort();
-  },[]);
-  const go=(c:string)=>{setCategory(c);setQuery('');setMenu(false);window.scrollTo({top:0,behavior:'smooth'})};
+  },[isNews]);
+  const go=(c:string)=>{if(isNews){window.location.assign('/');return;}setCategory(c);setQuery('');setMenu(false);window.scrollTo({top:0,behavior:'smooth'})};
   const hero=useMemo(()=>free.find(f=>f.poster&&/space|science|history|earth|ocean|future/i.test(f.title))||free.find(f=>f.poster)||free[0],[free]);
   const hits=useMemo(()=>{
     const text=query.trim().toLowerCase();
@@ -77,13 +80,14 @@ export default function App(){
     <aside className={'sidebar '+(menu?'sidebar-open':'')}>
       <button className="brand" onClick={()=>go('All films')} aria-label="All Facts TV home"><span className="brand-mark">AF<span>.</span></span><span className="brand-name">ALL FACTS <b>TV</b><small>EXPLORE EVERYTHING.</small></span></button>
       <div className="sidebar-label">DISCOVER</div>
-      <nav aria-label="Discover"><button className={category==='All films'?'active':''} onClick={()=>go('All films')}><Icon name="film" size={18}/> Home</button><button className={category==='Free to View'?'active':''} onClick={()=>go('Free to View')}><Icon name="play" size={18}/> Free to View</button></nav>
+      <nav aria-label="Discover"><button className={!isNews&&category==='All films'?'active':''} onClick={()=>go('All films')}><Icon name="film" size={18}/> Home</button><button className={category==='Free to View'?'active':''} onClick={()=>go('Free to View')}><Icon name="play" size={18}/> Free to View</button><button className={isNews?'active':''} onClick={()=>window.location.assign('/news/')}><Icon name="globe" size={18}/> News</button></nav>
       <div className="sidebar-label secondary-label">BROWSE SUBJECTS</div><nav aria-label="Subjects">{SUBJECTS.slice(2,-1).map(c=><button className={category===c?'active':''} onClick={()=>go(c)} key={c}><i className="nav-dot"/>{c}</button>)}</nav>
       <div className="sidebar-foot"><b>THE FACTS ARE OUT THERE.</b><p>Independent film. History. Science. Ideas.</p><span>STAGING PREVIEW · 2026</span></div>
     </aside>
     {menu&&<button className="sidebar-scrim" onClick={()=>setMenu(false)} aria-label="Close navigation"/>}
     <main className="main">
-      <header className="topbar"><div className="header-start"><button className="mobile-menu" onClick={()=>setMenu(true)} aria-label="Open navigation"><Icon name="menu"/></button><div className="mobile-brand">ALL FACTS <b>TV</b></div><span className="online"><span className="status-dot"/>LIBRARY ONLINE</span></div><label className="search"><Icon name="search"/><input placeholder="Search films, subjects, lecturers..." value={query} onChange={e=>{setQuery(e.target.value);setCategory('All films')}} aria-label="Search films"/>{query&&<button onClick={()=>setQuery('')} aria-label="Clear search"><Icon name="x" size={16}/></button>}</label><div className="top-right"><a href={HOME} target="_blank" rel="noreferrer">MAIN SITE <Icon name="external" size={14}/></a></div></header>
+      <header className="topbar"><div className="header-start"><button className="mobile-menu" onClick={()=>setMenu(true)} aria-label="Open navigation"><Icon name="menu"/></button><div className="mobile-brand">ALL FACTS <b>TV</b></div><span className="online"><span className="status-dot"/>LIBRARY ONLINE</span></div><label className="search"><Icon name="search"/><input placeholder={isNews?"Search news...":"Search films, subjects, lecturers..."} value={query} onChange={e=>{setQuery(e.target.value);setCategory('All films')}} aria-label={isNews?"Search news":"Search films"}/>{query&&<button onClick={()=>setQuery('')} aria-label="Clear search"><Icon name="x" size={16}/></button>}</label><div className="top-right"><a href={HOME} target="_blank" rel="noreferrer">MAIN SITE <Icon name="external" size={14}/></a></div></header>
+      {isNews?<News search={query}/>:<>
       {!query&&category==='All films'&&<section className="hero"><div className="hero-glow"/>{hero?.poster&&<img className="hero-poster" src={hero.poster} alt="" />}<div className="hero-shade"/><div className="hero-inner"><div className="eyebrow"><span/> THE ALL FACTS COLLECTION</div><h1>WATCH BEYOND<br/><em>THE ORDINARY.</em></h1><p>Documentaries, rare lectures and stories behind the world we live in. Explore the archive. Follow the evidence. Decide for yourself.</p><div className="hero-buttons"><button className="primary-btn" onClick={()=>go('Free to View')}><Icon name="play"/> Start watching free</button><button className="link-btn" onClick={()=>go('Lectures')}>Explore the archive <Icon name="arrow"/></button></div><div className="hero-stats"><div><b>{loaded?catalog.length.toLocaleString():'—'}</b><span>CATALOG TITLES</span></div><div><b>{loaded?free.length.toLocaleString():'—'}</b><span>FREE FILMS</span></div><div><b>24/7</b><span>ON-DEMAND ACCESS</span></div></div></div></section>}
       <div className="body-content"><div className="intro-row"><div><div className="eyebrow eyebrow-dark"><span/> CURATED FOR THE CURIOUS</div><h2>{query?'Search the archive':category==='All films'?'The collection':category}</h2><p>{query?'Results for "'+query+'"':category==='All films'?'Find something worth watching. Go beyond the usual.':'Browse the All Facts TV film archive.'}</p></div><div className="library-stamp"><Icon name="globe" size={22}/><span><b>ONE LIBRARY.</b><small>EVERY PERSPECTIVE.</small></span></div></div>
         <div className="filters" aria-label="Filter films">{SUBJECTS.map(c=><button className={category===c?'filter-active':''} key={c} onClick={()=>go(c)}>{c}</button>)}</div>
@@ -105,6 +109,7 @@ export default function App(){
           {!query&&category==='All films'&&<div className="cta"><div><span>ALL FACTS TV · THE ARCHIVE</span><h2>KEEP LOOKING.<br/>KEEP LEARNING.</h2><p>Hundreds of films to watch now. Thousands of titles to discover.</p></div><button onClick={()=>go('Lectures')}>Browse the archive <Icon name="arrow"/></button></div>}
         </>}
       </div>
+      </>}
       <footer><b>ALL FACTS <span>TV</span></b><span>STAGING PREVIEW — LIVE SITE UNCHANGED</span><a href={HOME} target="_blank" rel="noreferrer">ALLFACTSTV.COM <Icon name="external" size={13}/></a></footer>
     </main>
     {selected&&<FilmModal key={selected.key} film={selected} onClose={()=>setSelected(null)}/>}
