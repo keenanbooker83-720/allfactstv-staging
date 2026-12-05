@@ -1,10 +1,12 @@
+import { newsApi } from './news';
 const ENDPOINTS: Record<string,string> = {
   '/api/catalog': 'https://allfactstv.com/catalog-search.json',
   '/api/free': 'https://allfactstv.com/assets/firetv-free-catalog.json',
 };
 export default {
-  async fetch(request: Request): Promise<Response> {
+  async fetch(request: Request, env: Env & { FRED_API_KEY?: string; SEC_USER_AGENT?: string }): Promise<Response> {
     const path = new URL(request.url).pathname;
+    if(path.startsWith('/api/news/')) return newsApi(path,env);
     if(path === '/api/health') {
       return Response.json({service:'All Facts TV staging',status:'ok',source:'live read-only feeds'});
     }
