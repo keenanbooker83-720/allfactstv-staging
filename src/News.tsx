@@ -6,6 +6,10 @@ const channels = [
   {id:'fred',name:'Economic News',provider:'FRED',description:'Published U.S. economic indicators and financial statistics.',mark:'ECONOMY'}
 ];
 type Item={title:string;source:string;date:string;url:string;detail?:string};
+export function NewsCards({search=''}:{search?:string}){
+  const matches=(s:string)=>s.toLowerCase().includes(search.trim().toLowerCase());
+  return <section className="shelf news-shelf"><div className="shelf-heading"><h2><a href="/news/">News</a></h2><a className="news-action" href="/news/">Show all ›</a></div><div className="shelf-track">{channels.filter(c=>matches(c.name+' '+c.provider+' '+c.description)).map(c=><a key={c.id} className="film-card" href={'/news/'+c.id+'/'} title={c.description}><div className="cover news-cover"><span>ALL FACTS TV</span><b>{c.mark}</b><small>{c.provider}</small></div><span className="card-title">{c.name}</span><span className="card-sub">{c.provider}</span></a>)}</div></section>;
+}
 export default function News({search=''}:{search?:string}){
   const id=window.location.pathname.split('/').filter(Boolean)[1];
   const channel=channels.find(c=>c.id===id);
@@ -30,7 +34,7 @@ export default function News({search=''}:{search?:string}){
     <div className="eyebrow eyebrow-dark"><span/> ALL FACTS TV / NEWS</div>
     <h1>{channel?channel.name:'News'}</h1>
     {!channel?<><p>Choose a channel to read current reporting, corporate filings or economic data.</p>
-      <div className="news-grid">{channels.filter(c=>matches(c.name+' '+c.provider+' '+c.description)).map(c=><a key={c.id} className="news-product" href={'/news/'+c.id+'/'}><div className="news-cover"><span>ALL FACTS TV</span><b>{c.mark}</b><small>{c.provider}</small></div><h2>{c.name}</h2><p>{c.description}</p><span className="news-action">Open channel ›</span></a>)}</div></>:<>
+      <NewsCards search={search}/></>:<>
       <a className="news-back" href="/news/">‹ All news channels</a>
       <p>{channel.description} Source: {channel.provider}.</p>
       <button className="outline-btn" disabled={loading} onClick={()=>setRefresh(n=>n+1)}>Refresh feed</button>
