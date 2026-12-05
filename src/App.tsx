@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import './App.css';
-import News from './News';
+import News, { NewsCards } from './News';
 
 type Free = { id: string; title: string; poster?: string; category?: string; video?: string; url?: string };
 type Catalog = { id: string; title: string; scholar?: string; poster?: string; profile?: string; buy?: boolean };
@@ -91,6 +91,7 @@ export default function App(){
       {!query&&category==='All films'&&<section className="hero"><div className="hero-glow"/>{hero?.poster&&<img className="hero-poster" src={hero.poster} alt="" />}<div className="hero-shade"/><div className="hero-inner"><div className="eyebrow"><span/> THE ALL FACTS COLLECTION</div><h1>WATCH BEYOND<br/><em>THE ORDINARY.</em></h1><p>Documentaries, rare lectures and stories behind the world we live in. Explore the archive. Follow the evidence. Decide for yourself.</p><div className="hero-buttons"><button className="primary-btn" onClick={()=>go('Free to View')}><Icon name="play"/> Start watching free</button><button className="link-btn" onClick={()=>go('Lectures')}>Explore the archive <Icon name="arrow"/></button></div><div className="hero-stats"><div><b>{loaded?catalog.length.toLocaleString():'—'}</b><span>CATALOG TITLES</span></div><div><b>{loaded?free.length.toLocaleString():'—'}</b><span>FREE FILMS</span></div><div><b>24/7</b><span>ON-DEMAND ACCESS</span></div></div></div></section>}
       <div className="body-content"><div className="intro-row"><div><div className="eyebrow eyebrow-dark"><span/> CURATED FOR THE CURIOUS</div><h2>{query?'Search the archive':category==='All films'?'The collection':category}</h2><p>{query?'Results for "'+query+'"':category==='All films'?'Find something worth watching. Go beyond the usual.':'Browse the All Facts TV film archive.'}</p></div><div className="library-stamp"><Icon name="globe" size={22}/><span><b>ONE LIBRARY.</b><small>EVERY PERSPECTIVE.</small></span></div></div>
         <div className="filters" aria-label="Filter films">{SUBJECTS.map(c=><button className={category===c?'filter-active':''} key={c} onClick={()=>go(c)}>{c}</button>)}</div>
+        {!query&&category==='All films'&&<NewsCards/>}
         {!loaded&&<div className="loading"><span className="spinner"/> Loading the live All Facts TV library...</div>}
         {error&&<div className="error">{error} <button onClick={()=>window.location.reload()}>Try again</button></div>}
         {loaded&&!error&&<>
